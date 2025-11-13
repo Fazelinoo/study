@@ -1,0 +1,654 @@
+{% extends "base.html" %}
+
+{% block title %}برنامه روزانه - برنامه مطالعه شخصی{% endblock %}
+
+{% block content %}
+<div class="container daily-planner-page">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-calendar-day"></i> برنامه روزانه
+        </h1>
+        <p>برنامه‌ریزی روزانه و مدیریت وقت</p>
+    </div>
+
+    <div class="planner-container">
+        <!-- نوار ابزار -->
+        <div class="planner-toolbar">
+            <div class="toolbar-left">
+                <input type="date" id="scheduleDatePicker" class="date-picker">
+                <button class="btn btn-sm btn-info" id="todayBtn">
+                    <i class="fas fa-calendar-check"></i> امروز
+                </button>
+                <button class="btn btn-sm btn-info" id="tomorrowBtn">
+                    <i class="fas fa-arrow-right"></i> فردا
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <button class="btn btn-primary" id="addItemBtn">
+                    <i class="fas fa-plus"></i> افزودن بخش
+                </button>
+            </div>
+        </div>
+
+        <!-- ساعات و برنامه -->
+        <div class="planner-content">
+            <!-- نوار جانبی ساعات -->
+            <div class="hours-sidebar">
+                <div class="hour-label" style="height: 60px;">00:00</div>
+                <div class="hour-label" style="height: 60px;">01:00</div>
+                <div class="hour-label" style="height: 60px;">02:00</div>
+                <div class="hour-label" style="height: 60px;">03:00</div>
+                <div class="hour-label" style="height: 60px;">04:00</div>
+                <div class="hour-label" style="height: 60px;">05:00</div>
+                <div class="hour-label" style="height: 60px;">06:00</div>
+                <div class="hour-label" style="height: 60px;">07:00</div>
+                <div class="hour-label" style="height: 60px;">08:00</div>
+                <div class="hour-label" style="height: 60px;">09:00</div>
+                <div class="hour-label" style="height: 60px;">10:00</div>
+                <div class="hour-label" style="height: 60px;">11:00</div>
+                <div class="hour-label" style="height: 60px;">12:00</div>
+                <div class="hour-label" style="height: 60px;">13:00</div>
+                <div class="hour-label" style="height: 60px;">14:00</div>
+                <div class="hour-label" style="height: 60px;">15:00</div>
+                <div class="hour-label" style="height: 60px;">16:00</div>
+                <div class="hour-label" style="height: 60px;">17:00</div>
+                <div class="hour-label" style="height: 60px;">18:00</div>
+                <div class="hour-label" style="height: 60px;">19:00</div>
+                <div class="hour-label" style="height: 60px;">20:00</div>
+                <div class="hour-label" style="height: 60px;">21:00</div>
+                <div class="hour-label" style="height: 60px;">22:00</div>
+                <div class="hour-label" style="height: 60px;">23:00</div>
+            </div>
+
+            <!-- محتوای برنامه -->
+            <div class="schedule-grid" id="scheduleGrid">
+                <!-- اینجا برنامه‌های روزانه نمایش داده می‌شوند -->
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal برای افزودن بخش -->
+<div id="addItemModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>افزودن بخش برنامه</h2>
+            <button class="close-btn" onclick="closeAddItemModal()">×</button>
+        </div>
+        <form id="addItemForm" onsubmit="addScheduleItem(event)">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="itemTitle">نام فعالیت</label>
+                    <input type="text" id="itemTitle" required placeholder="مثل: ریاضی">
+                </div>
+                <div class="form-group">
+                    <label for="itemSubject">درس (اختیاری)</label>
+                    <select id="itemSubject">
+                        <option value="">انتخاب نکردن</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="itemStartTime">ساعت شروع</label>
+                    <input type="time" id="itemStartTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="itemEndTime">ساعت پایان</label>
+                    <input type="time" id="itemEndTime" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="itemColor">رنگ</label>
+                <input type="color" id="itemColor" value="#3498db">
+            </div>
+
+            <div class="form-group">
+                <label for="itemDescription">توضیحات (اختیاری)</label>
+                <textarea id="itemDescription" rows="3"></textarea>
+            </div>
+
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-primary">ثبت</button>
+                <button type="button" class="btn btn-secondary" onclick="closeAddItemModal()">انصراف</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal برای نظرسنجی -->
+<div id="feedbackModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>نظر درباره جلسه</h2>
+            <button class="close-btn" onclick="closeFeedbackModal()">×</button>
+        </div>
+        <form id="feedbackForm" onsubmit="submitFeedback(event)">
+            <div class="form-group">
+                <label>کیفیت جلسه چطور بود؟</label>
+                <div class="quality-rating">
+                    <button type="button" class="rating-btn" data-rating="1" title="خیلی بد">
+                        <i class="fas fa-frown"></i> خیلی بد
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="2" title="بد">
+                        <i class="fas fa-thumbs-down"></i> بد
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="3" title="متوسط">
+                        <i class="fas fa-minus-circle"></i> متوسط
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="4" title="خوب">
+                        <i class="fas fa-thumbs-up"></i> خوب
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="5" title="عالی">
+                        <i class="fas fa-smile"></i> عالی
+                    </button>
+                </div>
+                <input type="hidden" id="selectedRating">
+            </div>
+
+            <div class="form-group">
+                <label for="feedbackText">نظر شما</label>
+                <textarea id="feedbackText" rows="4" placeholder="نظرات و یادداشت‌های خود را بنویسید"></textarea>
+            </div>
+
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-primary">ثبت نظر</button>
+                <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">انصراف</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <!-- Modal برای نمایش جلسات مرتبط -->
+    <div id="linkedSessionsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>جلسات مرتبط</h2>
+                <button class="close-btn" onclick="closeLinkedSessionsModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="linkedSessionsList"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeLinkedSessionsModal()">بستن</button>
+            </div>
+        </div>
+    </div>
+
+<style>
+.daily-planner-page {
+    padding: 30px 0;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    font-size: 32px;
+    color: #333;
+    margin: 0 0 10px 0;
+}
+
+.planner-toolbar {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.toolbar-left, .toolbar-right {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.date-picker {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 14px;
+}
+
+.planner-container {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.planner-content {
+    display: flex;
+    gap: 20px;
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.hours-sidebar {
+    width: 80px;
+    flex-shrink: 0;
+    border-right: 2px solid #e0e0e0;
+    padding-right: 20px;
+}
+
+.hour-label {
+    font-size: 12px;
+    color: #999;
+    text-align: right;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: flex-start;
+    padding-top: 5px;
+}
+
+.schedule-grid {
+    flex: 1;
+    position: relative;
+    border-top: 2px solid #e0e0e0;
+}
+
+.schedule-item {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0 10px;
+    border-radius: 5px;
+    padding: 10px;
+    cursor: move;
+    transition: all 0.3s;
+    border: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+.schedule-item:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.schedule-item h4 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.schedule-item .time-label {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 5px;
+}
+
+.schedule-item .subject-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+    margin-top: 5px;
+}
+
+.schedule-item.completed {
+    opacity: 0.7;
+}
+
+.schedule-item.completed::after {
+    content: '✓';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    color: white;
+    font-weight: bold;
+}
+
+.schedule-item-actions {
+    display: flex;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.schedule-item-actions button {
+    flex: 1;
+    padding: 4px 8px;
+    font-size: 11px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    color: white;
+}
+
+.quality-rating {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+    flex-wrap: wrap;
+}
+
+.rating-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 15px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.rating-btn:hover {
+    border-color: #667eea;
+    background: #f0f4ff;
+}
+
+.rating-btn.selected {
+    background: #667eea;
+    color: white;
+    border-color: #667eea;
+}
+
+.rating-btn i {
+    font-size: 20px;
+}
+
+@media (max-width: 768px) {
+    .planner-toolbar {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .toolbar-left, .toolbar-right {
+        width: 100%;
+    }
+
+    .planner-content {
+        max-height: 400px;
+    }
+
+    .schedule-item {
+        padding: 8px;
+    }
+
+    .quality-rating {
+        flex-direction: column;
+    }
+
+    .rating-btn {
+        min-width: auto;
+    }
+
+    /* نشان‌دهنده تعداد جلسات مرتبط */
+    .linked-badge {
+        position: absolute;
+        top: -6px;
+        left: -6px;
+        background: #e74c3c;
+        color: white;
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 12px;
+    }
+
+    .linked-session-row {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .linked-session-notes {
+        color: rgba(0,0,0,0.6);
+        font-size: 13px;
+        margin-top: 4px;
+    }
+}
+</style>
+
+<script>
+let currentScheduleDate = new Date();
+let currentEditingItemId = null;
+
+// تنظیم تاریخ پیش‌فرض
+document.getElementById('scheduleDatePicker').valueAsDate = new Date();
+
+// رویدادهای دکمه‌ها
+document.getElementById('todayBtn').addEventListener('click', () => {
+    currentScheduleDate = new Date();
+    document.getElementById('scheduleDatePicker').valueAsDate = currentScheduleDate;
+    loadSchedule();
+});
+
+document.getElementById('tomorrowBtn').addEventListener('click', () => {
+    currentScheduleDate = new Date();
+    currentScheduleDate.setDate(currentScheduleDate.getDate() + 1);
+    document.getElementById('scheduleDatePicker').valueAsDate = currentScheduleDate;
+    loadSchedule();
+});
+
+document.getElementById('scheduleDatePicker').addEventListener('change', (e) => {
+    currentScheduleDate = e.target.valueAsDate;
+    loadSchedule();
+});
+
+document.getElementById('addItemBtn').addEventListener('click', () => {
+    document.getElementById('addItemModal').classList.add('active');
+});
+
+// دسترسی‌های تاریخ
+function getFormattedDate(date) {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+// بارگذاری برنامه
+function loadSchedule() {
+    const dateStr = getFormattedDate(currentScheduleDate);
+    
+    fetch(`/api/daily-schedule/${dateStr}`)
+        .then(response => response.json())
+        .then(data => {
+            renderSchedule(data.items);
+        })
+        .catch(error => console.error('Error loading schedule:', error));
+}
+
+// رندر کردن برنامه
+function renderSchedule(items) {
+    const grid = document.getElementById('scheduleGrid');
+    grid.innerHTML = '';
+    
+    // ایجاد شطرنج ساعتی
+    const gridHeight = 24 * 60; // 24 ساعت * 60 دقیقه
+    
+    items.forEach(item => {
+        const [startH, startM] = item.start_time.split(':').map(Number);
+        const [endH, endM] = item.end_time.split(':').map(Number);
+        
+        const startMinutes = startH * 60 + startM;
+        const endMinutes = endH * 60 + endM;
+        const durationMinutes = endMinutes - startMinutes;
+        
+        const top = (startMinutes / gridHeight) * 100;
+        const height = (durationMinutes / gridHeight) * 100;
+        
+        const el = document.createElement('div');
+        el.className = `schedule-item ${item.is_completed ? 'completed' : ''}`;
+        el.style.top = `${top}%`;
+        el.style.height = `${height}%`;
+        el.style.background = item.color;
+        el.style.color = 'white';
+        el.dataset.itemId = item.id;
+        
+        el.innerHTML = `
+            <h4>${item.title}</h4>
+            <div class="time-label">${item.start_time} - ${item.end_time}</div>
+            ${item.subject_name ? `<div class="subject-badge">${item.subject_name}</div>` : ''}
+            <div class="schedule-item-actions">
+                <button class="btn-action" onclick="toggleCompleted(${item.id})" style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 3px;">
+                    <i class="fas fa-check"></i>
+                </button>
+                <button class="btn-action" onclick="editScheduleItem(${item.id})" style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 3px;">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-action" onclick="openFeedback(${item.id})" style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 3px;">
+                    <i class="fas fa-comment"></i>
+                </button>
+                <button class="btn-action" onclick="openLinkedSessions(${item.id})" title="جلسات مرتبط" style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 3px; position: relative;">
+                    <i class="fas fa-link"></i>
+                    ${item.linked_count ? `<span class="linked-badge">${item.linked_count}</span>` : ''}
+                </button>
+            </div>
+        `;
+        
+        grid.appendChild(el);
+    });
+}
+
+// افزودن بخش جدید
+function addScheduleItem(event) {
+    event.preventDefault();
+    
+    const formData = {
+        schedule_date: getFormattedDate(currentScheduleDate),
+        start_time: document.getElementById('itemStartTime').value,
+        end_time: document.getElementById('itemEndTime').value,
+        title: document.getElementById('itemTitle').value,
+        subject_id: document.getElementById('itemSubject').value || null,
+        color: document.getElementById('itemColor').value,
+        description: document.getElementById('itemDescription').value
+    };
+    
+    fetch('/api/daily-schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeAddItemModal();
+            loadSchedule();
+        }
+    });
+}
+
+// تغییر وضعیت تکمیل
+function toggleCompleted(itemId) {
+    const el = document.querySelector(`[data-item-id="${itemId}"]`);
+    const isCompleted = el.classList.contains('completed');
+    
+    fetch(`/api/daily-schedule/${itemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_completed: !isCompleted })
+    })
+    .then(() => loadSchedule());
+}
+
+// ویرایش
+function editScheduleItem(itemId) {
+    alert('ویرایش به زودی اضافه خواهد شد');
+}
+
+// نظرسنجی
+function openFeedback(itemId) {
+    currentEditingItemId = itemId;
+    document.getElementById('feedbackModal').classList.add('active');
+    document.querySelectorAll('.rating-btn').forEach(btn => {
+        btn.classList.remove('selected');
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            document.getElementById('selectedRating').value = btn.dataset.rating;
+        });
+    });
+}
+
+// نمایش جلسات مرتبط
+function openLinkedSessions(itemId) {
+    fetch(`/api/schedule-item/${itemId}/sessions`)
+        .then(res => res.json())
+        .then(data => {
+            const listEl = document.getElementById('linkedSessionsList');
+            listEl.innerHTML = '';
+            if (!data.sessions || data.sessions.length === 0) {
+                listEl.innerHTML = '<p>جلسه‌ی مرتبطی ثبت نشده است.</p>';
+            } else {
+                data.sessions.forEach(s => {
+                    const row = document.createElement('div');
+                    row.className = 'linked-session-row';
+                    row.innerHTML = `
+                        <div><strong>${s.subject_name}</strong> — ${s.start_time} - ${s.end_time} (${s.duration_hours} ساعت)</div>
+                        <div class="linked-session-notes">${s.notes || ''}</div>
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
+
+            document.getElementById('linkedSessionsModal').classList.add('active');
+        })
+        .catch(err => console.error('Error fetching linked sessions', err));
+}
+
+function closeLinkedSessionsModal() {
+    document.getElementById('linkedSessionsModal').classList.remove('active');
+    document.getElementById('linkedSessionsList').innerHTML = '';
+}
+
+function submitFeedback(event) {
+    event.preventDefault();
+    
+    const rating = document.getElementById('selectedRating').value;
+    const feedback = document.getElementById('feedbackText').value;
+    
+    if (!rating) {
+        alert('لطفا کیفیت جلسه را انتخاب کنید');
+        return;
+    }
+    
+    fetch(`/api/daily-schedule/${currentEditingItemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            quality_rating: parseInt(rating),
+            session_feedback: feedback,
+            is_completed: true
+        })
+    })
+    .then(() => {
+        closeFeedbackModal();
+        loadSchedule();
+    });
+}
+
+// بستن مودال‌ها
+function closeAddItemModal() {
+    document.getElementById('addItemModal').classList.remove('active');
+    document.getElementById('addItemForm').reset();
+}
+
+function closeFeedbackModal() {
+    document.getElementById('feedbackModal').classList.remove('active');
+    document.getElementById('feedbackForm').reset();
+    currentEditingItemId = null;
+}
+
+// بارگذاری اولیه
+loadSchedule();
+</script>
+{% endblock %}

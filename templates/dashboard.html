@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد - برنامه مطالعه شخصی{% endblock %}
+
+{% block content %}
+<div class="container dashboard">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-tachometer-alt"></i> داشبورد
+        </h1>
+        <p>سلام! امروز چقدر مطالعه کردی؟</p>
+    </div>
+
+    <!-- شمارنده کنکور -->
+    <div class="exam-countdown-card">
+        <div class="exam-countdown-header">
+            <i class="fas fa-graduation-cap"></i>
+            <h3>شمارنده کنکور سراسری 1405</h3>
+        </div>
+        <div class="countdown-display">
+            <div class="countdown-item">
+                <div class="countdown-number" id="countdownDays">0</div>
+                <div class="countdown-label">روز</div>
+            </div>
+            <div class="countdown-separator">:</div>
+            <div class="countdown-item">
+                <div class="countdown-number" id="countdownHours">0</div>
+                <div class="countdown-label">ساعت</div>
+            </div>
+            <div class="countdown-separator">:</div>
+            <div class="countdown-item">
+                <div class="countdown-number" id="countdownMinutes">0</div>
+                <div class="countdown-label">دقیقه</div>
+            </div>
+            <div class="countdown-separator">:</div>
+            <div class="countdown-item">
+                <div class="countdown-number" id="countdownSeconds">0</div>
+                <div class="countdown-label">ثانیه</div>
+            </div>
+        </div>
+        <div class="exam-countdown-date">
+            <i class="fas fa-calendar-alt"></i> 12 تیر 1405 (3 جولای 2026)
+        </div>
+    </div>
+
+    <!-- آمار روزانه -->
+    <div class="stats-grid">
+        <div class="stat-card stat-card-primary">
+            <div class="stat-icon">
+                <i class="fas fa-calendar-day"></i>
+            </div>
+            <div class="stat-content">
+                <h3>مطالعه امروز</h3>
+                <p class="stat-value">{{ today_hours }} ساعت</p>
+                <span class="stat-label">{{ today_sessions|length }} جلسه</span>
+            </div>
+        </div>
+
+        <div class="stat-card stat-card-success">
+            <div class="stat-icon">
+                <i class="fas fa-calendar-week"></i>
+            </div>
+            <div class="stat-content">
+                <h3>مطالعه این هفته</h3>
+                <p class="stat-value">{{ week_hours }} ساعت</p>
+                <span class="stat-label">7 روز اخیر</span>
+            </div>
+        </div>
+
+        <div class="stat-card stat-card-warning">
+            <div class="stat-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="stat-content">
+                <h3>تعداد درس‌ها</h3>
+                <p class="stat-value">{{ subjects|length }}</p>
+                <span class="stat-label">درس فعال</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- جلسات امروز -->
+    <div class="section">
+        <div class="section-header">
+            <h2>
+                <i class="fas fa-clock"></i> جلسات مطالعه امروز
+            </h2>
+            <a href="{{ url_for('study_log') }}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> جلسه جدید
+            </a>
+        </div>
+
+        {% if today_sessions %}
+        <div class="sessions-list">
+            {% for session in today_sessions|reverse %}
+            <div class="session-item" style="border-right: 4px solid {{ session.subject.color }}">
+                <div class="session-subject">
+                    <strong>{{ session.subject.name }}</strong>
+                </div>
+                <div class="session-time">
+                    <i class="fas fa-clock"></i>
+                    {{ session.start_time.strftime('%H:%M') }} - {{ session.end_time.strftime('%H:%M') }}
+                </div>
+                <div class="session-duration">
+                    <i class="fas fa-hourglass-end"></i>
+                    {{ (session.duration_minutes / 60)|round(2) }} ساعت
+                </div>
+                {% if session.notes %}
+                <div class="session-notes">
+                    <i class="fas fa-sticky-note"></i>
+                    {{ session.notes }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>هیچ جلسه مطالعه‌ای امروز ثبت نشده‌است</p>
+            <a href="{{ url_for('study_log') }}" class="btn btn-primary">شروع به مطالعه</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- درس‌های شما -->
+    <div class="section">
+        <div class="section-header">
+            <h2>
+                <i class="fas fa-list"></i> درس‌های شما
+            </h2>
+            <a href="{{ url_for('subjects') }}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> درس جدید
+            </a>
+        </div>
+
+        {% if subjects %}
+        <div class="subjects-grid">
+            {% for subject in subjects %}
+            <div class="subject-card" style="border-top: 4px solid {{ subject.color }}">
+                <div class="subject-header">
+                    <h3>{{ subject.name }}</h3>
+                    <span class="subject-color" style="background: {{ subject.color }}"></span>
+                </div>
+                {% if subject.description %}
+                <p class="subject-description">{{ subject.description }}</p>
+                {% endif %}
+                <div class="subject-stats">
+                    <div class="stat">
+                        <span class="label">امروز</span>
+                        <span class="value">{{ (subject.get_today_hours()|float)|round(2) }}h</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">این هفته</span>
+                        <span class="value">{{ (subject.get_total_hours(days=7)|float)|round(2) }}h</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">هدف</span>
+                        <span class="value">{{ subject.target_hours_per_week }}h</span>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ subject.progress_percent }}%; background: {{ subject.color }}"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-book"></i>
+            <p>هنوز درسی اضافه نکردی</p>
+            <a href="{{ url_for('subjects') }}" class="btn btn-primary">درس اول را اضافه کن</a>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+.dashboard {
+    padding: 30px 0;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.page-header h1 {
+    font-size: 32px;
+    color: #333;
+    margin: 0 0 10px 0;
+}
+
+.page-header p {
+    color: #666;
+    font-size: 16px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    gap: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card-primary { border-left: 4px solid #667eea; }
+.stat-card-success { border-left: 4px solid #48bb78; }
+.stat-card-warning { border-left: 4px solid #ed8936; }
+
+.stat-icon {
+    font-size: 40px;
+    display: flex;
+    align-items: center;
+}
+
+.stat-card-primary .stat-icon { color: #667eea; }
+.stat-card-success .stat-icon { color: #48bb78; }
+.stat-card-warning .stat-icon { color: #ed8936; }
+
+.stat-content h3 {
+    margin: 0 0 10px 0;
+    color: #666;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: bold;
+    color: #333;
+    margin: 0;
+}
+
+.stat-label {
+    color: #999;
+    font-size: 12px;
+}
+
+.section {
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.section-header h2 {
+    margin: 0;
+    color: #333;
+}
+
+.sessions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.session-item {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 20px;
+    align-items: center;
+}
+
+.session-subject {
+    grid-column: 1;
+    color: #333;
+    font-size: 16px;
+}
+
+.session-time {
+    color: #666;
+    font-size: 14px;
+}
+
+.session-duration {
+    color: #667eea;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.session-notes {
+    grid-column: 1 / -1;
+    color: #999;
+    font-size: 13px;
+    background: white;
+    padding: 10px;
+    border-radius: 5px;
+    margin-top: 10px;
+}
+
+.subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.subject-card {
+    background: #f9f9f9;
+    border-radius: 10px;
+    padding: 20px;
+    transition: transform 0.3s;
+}
+
+.subject-card:hover {
+    transform: translateY(-5px);
+}
+
+.subject-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.subject-header h3 {
+    margin: 0;
+    color: #333;
+}
+
+.subject-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.subject-description {
+    color: #666;
+    font-size: 13px;
+    margin: 10px 0;
+}
+
+.subject-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat .label {
+    display: block;
+    color: #999;
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+.stat .value {
+    display: block;
+    color: #333;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.progress-bar {
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    transition: width 0.3s;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 48px;
+    color: #ddd;
+    margin-bottom: 20px;
+    display: block;
+}
+
+.empty-state p {
+    margin: 0 0 20px 0;
+}
+
+/* شمارنده کنکور */
+.exam-countdown-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+}
+
+.exam-countdown-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.exam-countdown-header i {
+    font-size: 24px;
+}
+
+.countdown-display {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 25px 0;
+    flex-wrap: wrap;
+}
+
+.countdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+}
+
+.countdown-number {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 5px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.countdown-label {
+    font-size: 12px;
+    opacity: 0.9;
+    text-transform: none;
+}
+
+.countdown-separator {
+    font-size: 36px;
+    font-weight: 300;
+    margin: 0 4px;
+    opacity: 0.8;
+}
+
+.exam-countdown-date {
+    text-align: center;
+    font-size: 14px;
+    opacity: 0.95;
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+@media (max-width: 768px) {
+    .exam-countdown-card {
+        padding: 20px;
+    }
+
+    .countdown-number {
+        font-size: 32px;
+    }
+
+    .countdown-separator {
+        font-size: 24px;
+    }
+
+    .countdown-item {
+        min-width: 60px;
+    }
+
+    .session-item {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+        flex-direction: column;
+    }
+
+    .section {
+        padding: 20px;
+    }
+}
+</style>
+
+<script>
+// شمارنده کنکور سراسری 1405
+function updateExamCountdown() {
+    // تاریخ کنکور: 12 تیر 1405 = 3 جولای 2026
+    const examDate = new Date('2026-07-03T09:00:00').getTime();
+    const now = new Date().getTime();
+    const distance = examDate - now;
+
+    if (distance > 0) {
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        document.getElementById('countdownDays').textContent = String(days).padStart(2, '0');
+        document.getElementById('countdownHours').textContent = String(hours).padStart(2, '0');
+        document.getElementById('countdownMinutes').textContent = String(minutes).padStart(2, '0');
+        document.getElementById('countdownSeconds').textContent = String(seconds).padStart(2, '0');
+    } else {
+        document.getElementById('countdownDays').textContent = '00';
+        document.getElementById('countdownHours').textContent = '00';
+        document.getElementById('countdownMinutes').textContent = '00';
+        document.getElementById('countdownSeconds').textContent = '00';
+    }
+}
+
+// بروزرسانی شمارنده هر ثانیه
+updateExamCountdown();
+setInterval(updateExamCountdown, 1000);
+</script>
+{% endblock %}

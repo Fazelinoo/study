@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}صفحه یافت نشد{% endblock %}
+
+{% block content %}
+<div class="container" style="display: flex; align-items: center; justify-content: center; min-height: 60vh;">
+    <div style="text-align: center;">
+        <h1 style="font-size: 64px; color: #667eea; margin: 0;">404</h1>
+        <h2 style="color: #333; margin: 20px 0 10px 0;">صفحه یافت نشد</h2>
+        <p style="color: #666; margin: 0 0 30px 0;">متاسفانه صفحه‌ای که دنبال آن هستی وجود ندارد.</p>
+        <a href="{{ url_for('dashboard') }}" style="background: #667eea; color: white; padding: 12px 24px; border-radius: 5px; text-decoration: none; display: inline-block;">
+            <i class="fas fa-home"></i> بازگشت به داشبورد
+        </a>
+    </div>
+</div>
+{% endblock %}

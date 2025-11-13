@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Debug آمار - برنامه مطالعه{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:18px">
+    <h2 style="margin-bottom:12px">Debug: JSON خروجی /api/stats</h2>
+    <p class="text-muted">این صفحه JSON برگشتی از <code>/api/stats</code> را برای کاربر واردشده دریافت و نمایش می‌دهد.</p>
+
+    <div style="margin:12px 0; display:flex; gap:8px;">
+        <button id="btnFetch" class="btn-primary">دریافت آمار</button>
+        <button id="btnCopy" class="btn-small">کپی JSON</button>
+        <button id="btnDownload" class="btn-small">دانلود JSON</button>
+    </div>
+
+    <pre id="jsonOut" style="white-space:pre-wrap; background:#0f172a; color:#e6eef8; padding:12px; border-radius:8px; min-height:280px; overflow:auto; font-size:13px;"></pre>
+</div>
+
+<script>
+    async function fetchStats(){
+        document.getElementById('jsonOut').textContent = 'در حال دریافت …';
+        try{
+            const res = await fetch('/api/stats');
+            if(!res.ok){
+                document.getElementById('jsonOut').textContent = 'خطا: ' + res.status + ' ' + res.statusText;
+                return;
+            }
+            const data = await res.json();
+            const pretty = JSON.stringify(data, null, 2);
+            document.getElementById('jsonOut').textContent = pretty;
+        }catch(err){
+            document.getElementById('jsonOut').textContent = 'درخواست با خطا مواجه شد:\n' + err;
+        }
+    }
+
+    document.getElementById('btnFetch').addEventListener('click', fetchStats);
+    document.getElementById('btnCopy').addEventListener('click', ()=>{
+        const txt = document.getElementById('jsonOut').textContent;
+        navigator.clipboard && navigator.clipboard.writeText(txt);
+        alert('JSON در کلیپ‌بورد کپی شد');
+    });
+    document.getElementById('btnDownload').addEventListener('click', ()=>{
+        const txt = document.getElementById('jsonOut').textContent;
+        const blob = new Blob([txt], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'api-stats.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // auto-fetch on load
+    window.addEventListener('DOMContentLoaded', fetchStats);
+</script>
+
+{% endblock %}

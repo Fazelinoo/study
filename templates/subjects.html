@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}درس‌ها - برنامه مطالعه شخصی{% endblock %}
+
+{% block content %}
+<div class="container subjects-page">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-book"></i> درس‌های من
+        </h1>
+        <p>مدیریت درس‌های مطالعه‌ات</p>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h2>درس‌های فعال</h2>
+            <button class="btn btn-primary" onclick="openAddSubjectModal()">
+                <i class="fas fa-plus"></i> افزودن درس جدید
+            </button>
+        </div>
+
+        {% if subjects %}
+        <div class="subjects-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>نام درس</th>
+                        <th>توضیحات</th>
+                        <th>امروز</th>
+                        <th>این هفته</th>
+                        <th>هدف هفتگی</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject in subjects %}
+                    <tr data-subject-id="{{ subject.id }}">
+                        <td>
+                            <span style="color: {{ subject.color }}">●</span>
+                            <strong>{{ subject.name }}</strong>
+                        </td>
+                        <td>{{ subject.description or '-' }}</td>
+                        <td>{{ subject.hours_today }}h</td>
+                        <td>{{ subject.hours_this_week }}h</td>
+                        <td>{{ subject.target_hours_per_week }}h</td>
+                        <td>
+                            <button class="btn-sm btn-edit" onclick="editSubject({{ subject.id }})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-sm btn-danger" onclick="deleteSubject({{ subject.id }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-book"></i>
+            <p>هیچ درسی اضافه نکردی</p>
+            <button class="btn btn-primary" onclick="openAddSubjectModal()">
+                <i class="fas fa-plus"></i> درس اول را اضافه کن
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Modal برای افزودن/ویرایش درس -->
+<div id="subjectModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">درس جدید</h2>
+            <button class="close-btn" onclick="closeSubjectModal()">×</button>
+        </div>
+        <form id="subjectForm" onsubmit="saveSubject(event)">
+            <div class="form-group">
+                <label for="subjectName">نام درس</label>
+                <input type="text" id="subjectName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="subjectColor">رنگ</label>
+                <div class="color-picker">
+                    <input type="color" id="subjectColor" value="#3498db">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="subjectDescription">توضیحات</label>
+                <textarea id="subjectDescription" rows="4"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="subjectTarget">هدف مطالعه هفتگی (ساعت)</label>
+                <input type="number" id="subjectTarget" min="1" max="168" step="0.5" value="10">
+            </div>
+
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-primary">ذخیره</button>
+                <button type="button" class="btn btn-secondary" onclick="closeSubjectModal()">انصراف</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.subjects-page {
+    padding: 30px 0;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.page-header h1 {
+    font-size: 32px;
+    color: #333;
+    margin: 0 0 10px 0;
+}
+
+.subjects-table {
+    overflow-x: auto;
+}
+
+.subjects-table table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+.subjects-table th {
+    background: #f5f5f5;
+    padding: 15px;
+    text-align: right;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.subjects-table td {
+    padding: 15px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.subjects-table tr:hover {
+    background: #fafafa;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-edit {
+    background: #667eea;
+    color: white;
+    margin-left: 5px;
+}
+
+.btn-edit:hover {
+    background: #5568d3;
+}
+
+.btn-danger {
+    background: #ef5350;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #e53935;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.modal-header h2 {
+    margin: 0;
+    color: #333;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #999;
+}
+
+.color-picker {
+    display: flex;
+    gap: 10px;
+}
+
+.color-picker input {
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: flex-end;
+}
+
+.form-buttons .btn {
+    flex: 1;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-state i {
+    font-size: 64px;
+    color: #ddd;
+    margin-bottom: 20px;
+    display: block;
+}
+
+.empty-state p {
+    color: #999;
+    font-size: 18px;
+    margin-bottom: 30px;
+}
+</style>
+
+<script>
+let editingSubjectId = null;
+
+function openAddSubjectModal() {
+    editingSubjectId = null;
+    document.getElementById('modalTitle').textContent = 'درس جدید';
+    document.getElementById('subjectForm').reset();
+    document.getElementById('subjectColor').value = '#3498db';
+    document.getElementById('subjectModal').classList.add('active');
+}
+
+function closeSubjectModal() {
+    document.getElementById('subjectModal').classList.remove('active');
+}
+
+function editSubject(subjectId) {
+    // برای الان فقط یک پیام نمایش دهیم
+    alert('قابلیت ویرایش به زودی اضافه خواهد شد');
+}
+
+function deleteSubject(subjectId) {
+    if (confirm('آیا می‌خواهی این درس را حذف کنی؟')) {
+        fetch(`/api/subjects/${subjectId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function saveSubject(event) {
+    event.preventDefault();
+
+    const formData = {
+        name: document.getElementById('subjectName').value,
+        color: document.getElementById('subjectColor').value,
+        description: document.getElementById('subjectDescription').value,
+        target_hours_per_week: parseFloat(document.getElementById('subjectTarget').value)
+    };
+
+    const method = editingSubjectId ? 'PUT' : 'POST';
+    const url = editingSubjectId ? `/api/subjects/${editingSubjectId}` : '/api/subjects';
+
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+document.getElementById('subjectModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('subjectModal')) {
+        closeSubjectModal();
+    }
+});
+</script>
+{% endblock %}

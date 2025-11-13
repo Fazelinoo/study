@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}آمارها - برنامه مطالعه شخصی{% endblock %}
+
+{% block content %}
+<div class="container statistics-page">
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="fas fa-chart-bar"></i> آمار و روند مطالعه</h1>
+            <p class="muted">دیدی سریع از عملکرد مطالعهٔ شما — هوشمند، قابل اشتراک و واکنش‌گرا</p>
+        </div>
+        <div class="header-actions">
+            <button class="btn-primary" id="exportCharts">دانلود نمودارها</button>
+        </div>
+    </div>
+
+    <!-- Top stats cards -->
+    <div class="stats-cards">
+        <div class="stat-card">
+            <div class="stat-card-title">ساعات امروز</div>
+            <div class="stat-card-value" id="cardToday">0h</div>
+            <div class="stat-card-sub">تعداد جلسات: <span id="cardTodaySessions">0</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">هفته جاری</div>
+            <div class="stat-card-value" id="cardWeek">0h</div>
+            <div class="stat-card-sub">هدف هفته: <span id="cardWeekTarget">0h</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">میانگین کیفیت</div>
+            <div class="stat-card-value" id="cardAvgRating">—</div>
+            <div class="stat-card-sub">میانگین امروز</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">متوسط طول جلسه</div>
+            <div class="stat-card-value" id="cardAvgDuration">0m</div>
+            <div class="stat-card-sub">(دقایق)</div>
+        </div>
+    </div>
+
+    <!-- Charts grid -->
+    <div class="charts-grid">
+        <div class="chart-panel">
+            <h3>ساعات مطالعه — 30 روز گذشته</h3>
+            <div class="chart-wrapper"><canvas id="chart30Days"></canvas></div>
+        </div>
+        <div class="chart-panel">
+            <h3>توزیع بین درس‌ها (هفته)</h3>
+            <div class="chart-wrapper small"><canvas id="chartSubjects"></canvas></div>
+            <div class="subjects-legend" id="subjectsLegend"></div>
+        </div>
+    </div>
+
+    <!-- Subjects detailed cards (responsive alternative to table) -->
+    <div class="section subjects-section">
+        <h2>آمار درس‌ها</h2>
+        <div class="subjects-grid">
+            {% for subject in subjects %}
+            <div class="subject-card">
+                <div class="subject-header">
+                    <div class="subject-title">
+                        <span class="subject-dot" style="background: {{ subject.color }}"></span>
+                        <strong>{{ subject.name }}</strong>
+                    </div>
+                    <div class="subject-hours">{{ (subject.get_today_hours()|float)|round(1) }}h</div>
+                </div>
+                <div class="subject-body">
+                    <div class="subject-row"><span>هفته:</span><strong>{{ (subject.get_total_hours(days=7)|float)|round(1) }}h</strong></div>
+                    <div class="subject-row"><span>ماه:</span><strong>{{ (subject.get_total_hours(days=30)|float)|round(1) }}h</strong></div>
+                    <div class="subject-row"><span>هدف هفتگی:</span><strong>{{ subject.target_hours_per_week }}h</strong></div>
+                    <div class="subject-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ (subject.get_total_hours(days=7) / subject.target_hours_per_week * 100)|round|int if subject.target_hours_per_week > 0 else 0 }}%; background: {{ subject.color }}"></div>
+                        </div>
+                        <div class="progress-text">{{ ((subject.get_total_hours(days=7) / subject.target_hours_per_week * 100)|round|int if subject.target_hours_per_week > 0 else 0) }}%</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Load Chart.js before statistics.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+<style>
+/* Professional, mobile-first styles for statistics page */
+.statistics-page { padding: 18px 12px 60px; }
+.page-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+.page-header h1 { margin:0; font-size:20px; color:var(--dark); display:flex; align-items:center; gap:8px; }
+.page-header .muted { color:#718096; margin:0; }
+.header-actions { display:flex; gap:8px; }
+.stats-cards { display:grid; grid-template-columns: repeat(4,1fr); gap:12px; margin-bottom:18px; }
+.stat-card { background:white; border-radius:10px; padding:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px; }
+.stat-card-title { color:#718096; font-size:13px; }
+.stat-card-value { font-size:20px; font-weight:800; color:var(--primary); }
+.stat-card-sub { color:#94a3b8; font-size:12px; }
+
+.charts-grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-bottom:18px; }
+.chart-panel { background:white; padding:14px; border-radius:10px; box-shadow:var(--shadow); }
+.chart-panel h3 { margin:0 0 10px 0; font-size:15px; }
+.chart-wrapper { height:360px; position:relative; }
+.chart-wrapper.small { height:320px; }
+.subjects-legend { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.subjects-legend .legend-item { display:flex; gap:8px; align-items:center; padding:6px 8px; background:#fff; border-radius:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04); font-size:13px; }
+.subjects-legend .dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+
+.subjects-section { margin-top:8px; }
+.subjects-grid { display:grid; grid-template-columns: repeat(3,1fr); gap:12px; }
+.subject-card { background:#fff; padding:12px; border-radius:10px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px; }
+.subject-header { display:flex; justify-content:space-between; align-items:center; }
+.subject-title { display:flex; align-items:center; gap:8px; }
+.subject-dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+.subject-row { display:flex; justify-content:space-between; color:#475569; font-size:13px; }
+.subject-progress { display:flex; align-items:center; gap:8px; }
+.progress-bar { height:8px; background:#f1f5f9; border-radius:6px; overflow:hidden; flex:1; }
+.progress-fill { height:100%; transition:width 0.35s; }
+.progress-text { min-width:40px; text-align:right; font-size:13px; color:#475569; }
+
+/* Responsive */
+@media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr 1fr; } .subjects-grid { grid-template-columns: repeat(2,1fr); } .stats-cards { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 680px) { .charts-grid { grid-template-columns: 1fr; } .chart-wrapper { height:260px; } .stat-card { padding:10px; } .subjects-grid { grid-template-columns: 1fr; } .stats-cards { grid-template-columns: 1fr; } .page-header h1 { font-size:18px; } }
+
+</style>
+
+<script>
+// Pass last_30_days data to external JS file
+window.last30Days = {{ last_30_days|safe }};
+</script>
+<script src="{{ url_for('static', filename='js/statistics.js') }}"></script>
+
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}سایت مطالعه شخصی{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% block navbar %}
+    {% if session.get('user_id') %}
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <a href="{{ url_for('dashboard') }}">
+                    <i class="fas fa-book"></i>
+                    برنامه مطالعه من
+                </a>
+            </div>
+            <button class="mobile-menu-toggle" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="navbar-menu" id="navbarMenu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> داشبورد
+                </a></li>
+                <li><a href="{{ url_for('daily_planner') }}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> برنامه روزانه
+                </a></li>
+                <li><a href="{{ url_for('subjects') }}" class="nav-link">
+                    <i class="fas fa-list"></i> درس‌ها
+                </a></li>
+                <li><a href="{{ url_for('study_log') }}" class="nav-link">
+                    <i class="fas fa-clock"></i> ثبت مطالعه
+                </a></li>
+                <li><a href="{{ url_for('statistics') }}" class="nav-link">
+                    <i class="fas fa-chart-bar"></i> آمارها
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </a></li>
+            </ul>
+        </div>
+    </nav>
+    {% endif %}
+    {% endblock %}
+
+    <script>
+        // موبایل منو تاگل
+        const menuToggle = document.getElementById('menuToggle');
+        const navbarMenu = document.getElementById('navbarMenu');
+        
+        if (menuToggle && navbarMenu) {
+            menuToggle.addEventListener('click', function() {
+                navbarMenu.classList.toggle('active');
+            });
+            
+            // بستن منو وقتی روی لینک کلیک شود
+            navbarMenu.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function() {
+                    navbarMenu.classList.remove('active');
+                });
+            });
+        }
+    </script>
+
+    <div class="main-content">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info">
+                        {{ message }}
+                        <button type="button" class="close">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>© 2025 برنامه مطالعه شخصی | تمام حقوق محفوظ است</p>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chart.js/3.9.1/chart.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ثبت‌نام - برنامه مطالعه شخصی</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);} 
+        .reg-container{background:#fff;padding:30px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,0.12);width:100%;max-width:420px}
+        .reg-header{text-align:center;margin-bottom:18px}
+        .reg-header h1{margin:0;font-size:22px;color:#333}
+        .form-group{margin-bottom:12px}
+        label{display:block;margin-bottom:6px;color:#333}
+        input{width:100%;padding:10px;border:1px solid #e6e6e6;border-radius:6px}
+        .btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:6px;cursor:pointer}
+        .note{font-size:13px;color:#6b7280;text-align:center;margin-top:10px}
+    </style>
+</head>
+<body>
+    <div class="reg-container">
+        <div class="reg-header">
+            <h1>ثبت‌نام</h1>
+            <p class="muted">یک حساب کاربری بسازید و برنامهٔ خود را مدیریت کنید</p>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label for="username">نام کاربری *</label>
+                <input id="username" name="username" required>
+            </div>
+            <div class="form-group">
+                <label for="email">ایمیل</label>
+                <input id="email" name="email" type="email">
+            </div>
+            <div class="form-group">
+                <label for="password">رمز عبور *</label>
+                <input id="password" name="password" type="password" required>
+            </div>
+            <div class="form-group">
+                <label for="password2">تکرار رمز عبور *</label>
+                <input id="password2" name="password2" type="password" required>
+            </div>
+            <button type="submit" class="btn-primary">ایجاد حساب</button>
+        </form>
+
+        <div class="note">اگر قبلاً حساب دارید: <a href="{{ url_for('login') }}">ورود</a></div>
+    </div>
+</body>
+</html>
